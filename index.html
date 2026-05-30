@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SSC Vocab Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { min-height: 100vh; background: #f7f6f2; font-family: Georgia, serif; color: #1c1c1e; }
+
+  /* HEADER */
+  #header { background: #1c1c1e; color: #f7f6f2; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  #header h1 { font-size: 18px; font-weight: 700; }
+  #header p { font-size: 11px; color: #a0a0a0; font-family: monospace; margin-top: 2px; }
+  #nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  #nav button { padding: 6px 13px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.15s; background: transparent; color: #a0a0a0; }
+  #nav button.active { background: #f7f6f2; color: #1c1c1e; }
+
+  /* BODY */
+  #body { max-width: 640px; margin: 0 auto; padding: 22px 16px; }
+
+  /* STATS */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .stat { background: #fff; border-radius: 12px; padding: 14px 8px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .stat-num { font-size: 26px; font-weight: 800; color: #1c1c1e; line-height: 1; }
+  .stat-label { font-size: 10px; color: #888; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* CARD */
+  .card { background: #fff; border-radius: 14px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+  .section-title { font-size: 12px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; }
+
+  /* INPUTS */
+  input, textarea, select {
+    width: 100%; padding: 10px 12px; border-radius: 8px; border: 1.5px solid #e5e5e5;
+    font-size: 14px; font-family: inherit; margin-bottom: 10px; outline: none; background: #fff;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  input:focus, textarea:focus, select:focus { border-color: #1c1c1e; }
+
+  /* BUTTONS */
+  .btn { padding: 10px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 700; transition: opacity 0.15s; color: #fff; }
+  .btn:hover { opacity: 0.85; }
+  .btn-dark { background: #1c1c1e; }
+  .btn-green { background: #1a7a40; }
+  .btn-red { background: #b91c1c; }
+  .btn-orange { background: #b45309; }
+  .btn-light { background: #f7f6f2; color: #1c1c1e !important; }
+  .btn-full { width: 100%; text-align: left; display: block; margin-bottom: 8px; }
+
+  /* REVIEW CARD */
+  .review-card { background: #1c1c1e; color: #f7f6f2; border-radius: 18px; padding: 30px 22px; text-align: center; margin-bottom: 18px; }
+  .review-source { font-size: 11px; color: #888; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.1em; }
+  .review-word { font-size: 36px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .review-root { font-size: 12px; color: #aaa; margin-top: 4px; }
+  .reveal-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid #333; text-align: left; }
+  .reveal-label { font-size: 11px; color: #aaa; }
+  .reveal-value { font-weight: 600; font-size: 15px; }
+  .reveal-sentence { font-style: italic; font-size: 13px; color: #ccc; }
+  .reveal-hook { font-size: 13px; color: #ccc; }
+  .mastery-btns { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .mastery-btns .btn { padding: 10px 6px; font-size: 13px; }
+  .review-progress { font-size: 12px; color: #888; text-align: center; margin-bottom: 10px; }
+
+  /* WORD LIST */
+  .word-item { padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
+  .word-item:last-child { border-bottom: none; }
+  .word-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .word-name { font-weight: 800; font-size: 16px; }
+  .word-meaning { font-size: 13px; color: #555; margin-top: 4px; }
+  .word-sentence { font-size: 12px; color: #888; margin-top: 3px; font-style: italic; }
+  .word-hook { font-size: 12px; color: #aaa; margin-top: 2px; }
+  .word-meta { font-size: 11px; color: #ccc; margin-top: 4px; }
+  .word-badges { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .delete-btn { background: none; border: none; cursor: pointer; font-size: 14px; color: #ccc; padding: 2px 4px; }
+  .delete-btn:hover { color: #b91c1c; }
+
+  /* BADGE */
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
+  .badge-green { background: #d4f7e0; color: #1a7a40; }
+  .badge-blue { background: #dbeafe; color: #1d4ed8; }
+  .badge-orange { background: #fff3cd; color: #b45309; }
+  .badge-red { background: #fee2e2; color: #b91c1c; }
+  .badge-gray { background: #f1f5f9; color: #475569; }
+
+  /* TOAST */
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1c1c1e; color: #f7f6f2; padding: 10px 22px; border-radius: 100px; font-size: 13px; font-weight: 600; z-index: 999; box-shadow: 0 4px 16px rgba(0,0,0,0.18); display: none; white-space: nowrap; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* EMPTY */
+  .empty-state { text-align: center; padding: 30px 0; }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-title { font-weight: 700; font-size: 18px; margin-bottom: 8px; }
+  .empty-sub { color: #666; font-size: 13px; margin-bottom: 20px; }
+
+  /* STRATEGY BOX */
+  .strategy-box { font-size: 13px; line-height: 1.7; color: #444; }
+
+  @media (max-width: 480px) {
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .mastery-btns { grid-template-columns: 1fr 1fr; }
+    #nav button { font-size: 12px; padding: 5px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div>
+    <h1>📖 SSC Vocab Tracker</h1>
+    <p>Black Book + Editorials · CGL 2026</p>
+  </div>
+  <div id="nav">
+    <button class="active" onclick="showView('dashboard')">Home</button>
+    <button onclick="showView('add')">+ Add</button>
+    <button onclick="showView('review-menu')">Review</button>
+    <button onclick="showView('list')">Words</button>
+  </div>
+</div>
+
+<div id="body">
+
+  <!-- DASHBOARD -->
+  <div id="view-dashboard" class="view active">
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Total</div></div>
+      <div class="stat"><div class="stat-num" id="stat-today">0</div><div class="stat-label">Today</div></div>
+      <div class="stat"><div class="stat-num" id="stat-week">0</div><div class="stat-label">This Week</div></div>
+      <div class="stat"><div class="stat-num" id="stat-mastered">0</div><div class="stat-label">Mastered</div></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Quick Review</div>
+      <button class="btn btn-dark btn-full" onclick="startReview('today')">📅 Review Today's Words (<span id="btn-today-count">0</span>)</button>
+      <button class="btn btn-dark btn-full" onclick="startReview('week')">🗓️ Review This Week (<span id="btn-week-count">0</span>)</button>
+      <button class="btn btn-dark btn-full" onclick="startReview('low')">🔁 Revisit Hard Words (<span id="btn-low-count">0</span>)</button>
+      <button class="btn btn-dark btn-full" onclick="startReview('all')">📚 Review All (<span id="btn-all-count">0</span>)</button>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Today's Strategy</div>
+      <div class="strategy-box" id="strategy-text"></div>
+    </div>
+
+    <div class="card" id="today-card" style="display:none">
+      <div class="section-title">Added Today</div>
+      <div id="today-list"></div>
+    </div>
+  </div>
+
+  <!-- ADD WORD -->
+  <div id="view-add" class="view">
+    <div class="card">
+      <div class="section-title">Add New Word</div>
+      <input id="inp-word" type="text" placeholder="Word *" />
+      <textarea id="inp-meaning" placeholder="Meaning (in your own simple words) *"></textarea>
+      <textarea id="inp-sentence" placeholder="Example sentence using the word"></textarea>
+      <input id="inp-root" type="text" placeholder="Root / etymology hint (e.g. mal = bad)" />
+      <input id="inp-hook" type="text" placeholder="Memory hook (image, Hindi word, association)" />
+      <select id="inp-source">
+        <option>Black Book</option>
+        <option>Editorial</option>
+      </select>
+      <input id="inp-date" type="date" />
+      <button class="btn btn-dark" onclick="addWord()">Add Word</button>
+    </div>
+  </div>
+
+  <!-- REVIEW MENU -->
+  <div id="view-review-menu" class="view">
+    <div class="card">
+      <div class="section-title">Choose Review Set</div>
+      <button class="btn btn-dark btn-full" onclick="startReview('today')">📅 Today's Words</button>
+      <button class="btn btn-dark btn-full" onclick="startReview('week')">🗓️ This Week</button>
+      <button class="btn btn-dark btn-full" onclick="startReview('low')">🔁 Hard / Not Mastered</button>
+      <button class="btn btn-dark btn-full" onclick="startReview('all')">📚 All Words</button>
+    </div>
+  </div>
+
+  <!-- REVIEW -->
+  <div id="view-review" class="view">
+    <div id="review-done" class="card" style="display:none">
+      <div class="empty-state">
+        <div class="empty-icon" id="review-done-icon">🎉</div>
+        <div class="empty-title" id="review-done-title">Review Complete!</div>
+        <div class="empty-sub" id="review-done-sub"></div>
+        <button class="btn btn-dark" onclick="showView('dashboard')">Back to Home</button>
+      </div>
+    </div>
+    <div id="review-active">
+      <div class="review-progress" id="review-progress"></div>
+      <div class="review-card">
+        <div class="review-source" id="rv-source"></div>
+        <div class="review-word" id="rv-word"></div>
+        <div class="review-root" id="rv-root"></div>
+        <button class="btn btn-light" id="reveal-btn" style="margin-top:18px;padding:10px 28px" onclick="revealAnswer()">Reveal Answer</button>
+        <div class="reveal-section" id="reveal-section" style="display:none">
+          <div style="margin-bottom:10px"><div class="reveal-label">MEANING</div><div class="reveal-value" id="rv-meaning"></div></div>
+          <div style="margin-bottom:10px" id="rv-sentence-wrap"><div class="reveal-label">SENTENCE</div><div class="reveal-sentence" id="rv-sentence"></div></div>
+          <div id="rv-hook-wrap"><div class="reveal-label">HOOK</div><div class="reveal-hook" id="rv-hook"></div></div>
+        </div>
+      </div>
+      <div class="card" id="mastery-card" style="display:none">
+        <div style="text-align:center;font-size:13px;color:#888;margin-bottom:12px">How well did you know this?</div>
+        <div class="mastery-btns">
+          <button class="btn btn-red" onclick="markMastery(1)">Hard 😓</button>
+          <button class="btn btn-orange" onclick="markMastery(2)">Okay 😐</button>
+          <button class="btn btn-dark" onclick="markMastery(3)">Good 🙂</button>
+          <button class="btn btn-green" onclick="markMastery(4)">Nailed 🎯</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORD LIST -->
+  <div id="view-list" class="view">
+    <div class="card">
+      <div class="section-title">All Words (<span id="list-count">0</span>)</div>
+      <input type="text" id="search-input" placeholder="🔍 Search words or meanings..." oninput="renderList()" />
+      <div id="word-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ---- STATE ----
+let words = [];
+let reviewQueue = [];
+let reviewIndex = 0;
+let revealed = false;
+
+function getToday() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function loadWords() {
+  try { words = JSON.parse(localStorage.getItem("ssc_words") || "[]"); } catch { words = []; }
+}
+
+function saveWords() {
+  try { localStorage.setItem("ssc_words", JSON.stringify(words)); } catch {}
+}
+
+// ---- VIEWS ----
+function showView(name) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.querySelectorAll("#nav button").forEach(b => b.classList.remove("active"));
+  document.getElementById("view-" + name).classList.add("active");
+  const map = { dashboard: 0, add: 1, "review-menu": 2, list: 3 };
+  if (map[name] !== undefined) document.querySelectorAll("#nav button")[map[name]].classList.add("active");
+  if (name === "dashboard") renderDashboard();
+  if (name === "list") renderList();
+  if (name === "add") {
+    document.getElementById("inp-date").value = getToday();
+  }
+}
+
+// ---- TOAST ----
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 2200);
+}
+
+// ---- BADGE ----
+function masteryInfo(m) {
+  if (m === 0) return ["Not reviewed", "gray"];
+  if (m === 1) return ["Hard", "red"];
+  if (m === 2) return ["Okay", "orange"];
+  if (m === 3) return ["Good", "blue"];
+  return ["Mastered", "green"];
+}
+
+function badge(text, color) {
+  return `<span class="badge badge-${color}">${text}</span>`;
+}
+
+// ---- DASHBOARD ----
+function renderDashboard() {
+  const today = getToday();
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
+  const todayWords = words.filter(w => w.date === today);
+  const weekWords = words.filter(w => new Date(w.date) >= weekAgo);
+  const masteredWords = words.filter(w => w.mastery >= 4);
+  const lowWords = words.filter(w => w.mastery < 3);
+
+  document.getElementById("stat-total").textContent = words.length;
+  document.getElementById("stat-today").textContent = todayWords.length;
+  document.getElementById("stat-week").textContent = weekWords.length;
+  document.getElementById("stat-mastered").textContent = masteredWords.length;
+  document.getElementById("btn-today-count").textContent = todayWords.length;
+  document.getElementById("btn-week-count").textContent = weekWords.length;
+  document.getElementById("btn-low-count").textContent = lowWords.length;
+  document.getElementById("btn-all-count").textContent = words.length;
+
+  // Strategy
+  const isEditorial = new Date().getDate() % 2 === 0;
+  document.getElementById("strategy-text").innerHTML = isEditorial
+    ? "📗 Today is an <strong>Editorial day</strong> — read one editorial, pick 10 unknown words.<br>Remember: meaning → sentence → hook → add here."
+    : "📘 Today is a <strong>Black Book day</strong> — learn 10–15 words from Nikhil Gupta's book.<br>Remember: meaning → sentence → hook → add here.";
+
+  // Today's words
+  if (todayWords.length > 0) {
+    document.getElementById("today-card").style.display = "block";
+    document.getElementById("today-list").innerHTML = todayWords.slice(0, 5).map(w => {
+      const [label, color] = masteryInfo(w.mastery);
+      return `<div class="word-item" style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-weight:700;font-size:15px">${esc(w.word)}</div><div style="font-size:12px;color:#666;margin-top:2px">${esc(w.meaning)}</div></div>
+        ${badge(label, color)}
+      </div>`;
+    }).join("");
+  } else {
+    document.getElementById("today-card").style.display = "none";
+  }
+}
+
+// ---- ADD WORD ----
+function addWord() {
+  const word = document.getElementById("inp-word").value.trim();
+  const meaning = document.getElementById("inp-meaning").value.trim();
+  if (!word || !meaning) return showToast("Word & meaning are required!");
+  const newWord = {
+    id: Date.now(),
+    word,
+    meaning,
+    sentence: document.getElementById("inp-sentence").value.trim(),
+    root: document.getElementById("inp-root").value.trim(),
+    hook: document.getElementById("inp-hook").value.trim(),
+    source: document.getElementById("inp-source").value,
+    date: document.getElementById("inp-date").value || getToday(),
+    mastery: 0,
+    reviewCount: 0,
+  };
+  words.unshift(newWord);
+  saveWords();
+  document.getElementById("inp-word").value = "";
+  document.getElementById("inp-meaning").value = "";
+  document.getElementById("inp-sentence").value = "";
+  document.getElementById("inp-root").value = "";
+  document.getElementById("inp-hook").value = "";
+  document.getElementById("inp-source").value = "Black Book";
+  document.getElementById("inp-date").value = getToday();
+  showToast("✓ Word added!");
+}
+
+// ---- REVIEW ----
+function startReview(filter) {
+  const today = getToday();
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
+  let pool = words;
+  if (filter === "today") pool = words.filter(w => w.date === today);
+  else if (filter === "week") pool = words.filter(w => new Date(w.date) >= weekAgo);
+  else if (filter === "low") pool = words.filter(w => w.mastery < 3);
+  reviewQueue = [...pool].sort(() => Math.random() - 0.5);
+  reviewIndex = 0;
+  revealed = false;
+  showView("review");
+  if (reviewQueue.length === 0) {
+    showReviewDone(false, 0);
+  } else {
+    showReviewActive();
+    renderReviewCard();
+  }
+}
+
+function showReviewDone(completed, count) {
+  document.getElementById("review-done").style.display = "block";
+  document.getElementById("review-active").style.display = "none";
+  document.getElementById("review-done-icon").textContent = completed ? "🎉" : "📭";
+  document.getElementById("review-done-title").textContent = completed ? "Review Complete!" : "No words to review";
+  document.getElementById("review-done-sub").textContent = completed ? `You reviewed ${count} words.` : "Add some words first from the + Add tab.";
+}
+
+function showReviewActive() {
+  document.getElementById("review-done").style.display = "none";
+  document.getElementById("review-active").style.display = "block";
+}
+
+function renderReviewCard() {
+  const w = reviewQueue[reviewIndex];
+  document.getElementById("review-progress").textContent = `${reviewIndex + 1} / ${reviewQueue.length}`;
+  document.getElementById("rv-source").textContent = w.source;
+  document.getElementById("rv-word").textContent = w.word;
+  document.getElementById("rv-root").textContent = w.root ? "Root: " + w.root : "";
+  document.getElementById("rv-meaning").textContent = w.meaning;
+  document.getElementById("rv-sentence").textContent = w.sentence;
+  document.getElementById("rv-hook").textContent = w.hook;
+  document.getElementById("rv-sentence-wrap").style.display = w.sentence ? "block" : "none";
+  document.getElementById("rv-hook-wrap").style.display = w.hook ? "block" : "none";
+  document.getElementById("reveal-btn").style.display = "inline-block";
+  document.getElementById("reveal-section").style.display = "none";
+  document.getElementById("mastery-card").style.display = "none";
+  revealed = false;
+}
+
+function revealAnswer() {
+  document.getElementById("reveal-btn").style.display = "none";
+  document.getElementById("reveal-section").style.display = "block";
+  document.getElementById("mastery-card").style.display = "block";
+  revealed = true;
+}
+
+function markMastery(level) {
+  const w = reviewQueue[reviewIndex];
+  const idx = words.findIndex(x => x.id === w.id);
+  if (idx !== -1) { words[idx].mastery = level; words[idx].reviewCount++; }
+  saveWords();
+  const next = reviewIndex + 1;
+  if (next >= reviewQueue.length) {
+    showReviewDone(true, reviewQueue.length);
+  } else {
+    reviewIndex = next;
+    renderReviewCard();
+  }
+}
+
+// ---- WORD LIST ----
+function renderList() {
+  const q = document.getElementById("search-input").value.toLowerCase();
+  const filtered = words.filter(w =>
+    w.word.toLowerCase().includes(q) || w.meaning.toLowerCase().includes(q)
+  );
+  document.getElementById("list-count").textContent = words.length;
+  if (filtered.length === 0) {
+    document.getElementById("word-list").innerHTML = `<div style="color:#aaa;font-size:13px;text-align:center;padding:20px 0">No words found.</div>`;
+    return;
+  }
+  document.getElementById("word-list").innerHTML = filtered.map(w => {
+    const [label, color] = masteryInfo(w.mastery);
+    const srcIcon = w.source === "Black Book" ? "📘" : "📰";
+    return `<div class="word-item">
+      <div class="word-row">
+        <div class="word-name">${esc(w.word)}</div>
+        <div class="word-badges">
+          ${badge(label, color)}
+          ${badge(srcIcon, "gray")}
+          <button class="delete-btn" onclick="deleteWord(${w.id})">✕</button>
+        </div>
+      </div>
+      <div class="word-meaning">${esc(w.meaning)}</div>
+      ${w.sentence ? `<div class="word-sentence">${esc(w.sentence)}</div>` : ""}
+      ${w.hook ? `<div class="word-hook">💡 ${esc(w.hook)}</div>` : ""}
+      <div class="word-meta">${w.date} · reviewed ${w.reviewCount}×</div>
+    </div>`;
+  }).join("");
+}
+
+function deleteWord(id) {
+  words = words.filter(w => w.id !== id);
+  saveWords();
+  renderList();
+  showToast("Word removed.");
+}
+
+function esc(str) {
+  return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ---- INIT ----
+loadWords();
+renderDashboard();
+document.getElementById("inp-date").value = getToday();
+</script>
+</body>
+</html>
